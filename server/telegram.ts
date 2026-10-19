@@ -9,6 +9,7 @@ import { eq, sql, and } from 'drizzle-orm';
 import { config } from './config';
 import { GEMS_PER_USD } from './tonPriceService';
 import { CONTEST_PRIZE_AMOUNTS } from '../shared/constants';
+import { getWithdrawalCurrencyAmounts } from '../shared/withdrawalCurrency';
 // The centralized env config (server/config.ts) is also used at line ~665
 // for the withdrawal group chat id fallback.
 
@@ -3094,7 +3095,7 @@ Share your unique referral link and earn GEM when your friends join:
         return true;
       }
       if (!transactionHash || transactionHash.startsWith('/')) {
-        await sendUserTelegramNotification(chatId, 'Please send a valid USD payout reference, or /cancel.');
+        await sendUserTelegramNotification(chatId, 'Please send a valid transaction hash or payout reference, or /cancel.');
         return true;
       }
 
@@ -3108,15 +3109,15 @@ Share your unique referral link and earn GEM when your friends join:
           pendingWithdrawalHashes.delete(chatId);
           const withdrawal = result.withdrawal;
           const user = await storage.getUser(withdrawal.userId);
-          const details = withdrawal.details as any;
-          const netUsdAmount = Number(details?.netAmount ?? details?.usdAmount ?? withdrawal.usdValue ?? withdrawal.amount ?? 0);
+          const withdrawalAmounts = getWithdrawalCurrencyAmounts(withdrawal);
+          const amountText = `${withdrawalAmounts.payoutAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${withdrawalAmounts.currency}`;
           const userName = user?.firstName || user?.username || 'Unknown';
           const userTelegramId = String(user?.telegram_id || '');
           const currentDate = new Date().toUTCString();
           const botUsername = await getBotUsername();
           const botLink = `https://t.me/${botUsername}/MyWAdz`;
           const referralLink = user?.referralCode ? `${botLink}?startapp=${encodeURIComponent(user.referralCode)}` : botLink;
-          const shareText = `🎉 My withdrawal of ${netUsdAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} USD has just been successfully completed! 💰\n\nJoin Axionet using my referral link and start earning together! 🚀`;
+          const shareText = `🎉 My withdrawal of ${amountText} has just been successfully completed! 💰\n\nJoin Axionet using my referral link and start earning together! 🚀`;
           const shareUrl = `https://t.me/share/url?text=${encodeURIComponent(`${shareText}\n\n${referralLink}`)}`;
           const successKeyboard = {
             inline_keyboard: [
@@ -3129,7 +3130,7 @@ Share your unique referral link and earn GEM when your friends join:
           if (userTelegramId) {
             await sendUserTelegramNotification(
               userTelegramId,
-              `🎉 <b>Withdrawal successful!</b>\n\n💎 <b>Amount:</b> ${netUsdAmount.toLocaleString(undefined, { maximumFractionDigits: 2 })} USD\n🛂 <b>Transaction hash:</b> <code>${escapeHtml(transactionHash)}</code>\n\n📅 <b>Date:</b> ${currentDate}`,
+              `🎉 <b>Withdrawal successful!</b>\n\n💎 <b>Amount:</b> ${amountText}\n🛂 <b>Transaction hash:</b> <code>${escapeHtml(transactionHash)}</code>\n\n📅 <b>Date:</b> ${currentDate}`,
               successKeyboard,
               'HTML',
             );

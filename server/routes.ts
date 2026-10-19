@@ -65,6 +65,7 @@ import { createBackup, listBackups, deleteBackup, restoreBackup, getBackupPath }
 import { getResetPeriodKey, getPeriodStart, getNextResetTime } from "./resetPeriod";
 import { CONTEST_PRIZE_AMOUNTS } from "../shared/constants";
 import { calculateAccruedAxn, getEligibleHolding, getMinerLevel, getMinerProgress, getMiningCycleState, MINING_CYCLE_DURATION_SECONDS, normalizeAxnAmount, type MinerTier } from "../shared/minerLogic";
+import { getWithdrawalCurrencyAmounts } from "../shared/withdrawalCurrency";
 
 function getTodayDate(): string {
   return new Date().toISOString().slice(0, 10);
@@ -10233,13 +10234,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Send real-time update to user
         if (result.withdrawal) {
-          const approvedDetails = result.withdrawal.details as any;
-          const approvedUsdtAmount = Number(approvedDetails?.netAmount ?? result.withdrawal.usdValue ?? result.withdrawal.amount ?? 0);
+          const approvedAmounts = getWithdrawalCurrencyAmounts(result.withdrawal);
+          const approvedAmountText = `${approvedAmounts.payoutAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${approvedAmounts.currency}`;
           sendRealtimeUpdate(result.withdrawal.userId, {
             type: 'withdrawal_approved',
             amount: result.withdrawal.amount,
             method: result.withdrawal.method,
-            message: `Your withdrawal of ${approvedUsdtAmount.toFixed(3)} USDT was approved and processed`
+            message: `Your withdrawal of ${approvedAmountText} was approved and processed`
           });
 
           // Also send a balance_update so the frontend refreshes balance AND stars correctly
@@ -10303,13 +10304,13 @@ export async function registerRoutes(app: Express): Promise<Server> {
 
         // Send real-time update to user
         if (result.withdrawal) {
-          const rejectedDetails = result.withdrawal.details as any;
-          const rejectedUsdtAmount = Number(rejectedDetails?.netAmount ?? result.withdrawal.usdValue ?? result.withdrawal.amount ?? 0);
+          const rejectedAmounts = getWithdrawalCurrencyAmounts(result.withdrawal);
+          const rejectedAmountText = `${rejectedAmounts.payoutAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} ${rejectedAmounts.currency}`;
           sendRealtimeUpdate(result.withdrawal.userId, {
             type: 'withdrawal_rejected',
             amount: result.withdrawal.amount,
             method: result.withdrawal.method,
-            message: `Your withdrawal of ${rejectedUsdtAmount.toFixed(3)} USDT has been rejected`
+            message: `Your withdrawal of ${rejectedAmountText} has been rejected`
           });
 
           // Broadcast to all admins for instant UI update

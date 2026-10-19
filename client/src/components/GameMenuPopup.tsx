@@ -17,6 +17,7 @@ import { useLanguage } from "@/hooks/useLanguage";
 import { showNotification } from "@/components/AppNotification";
 import { useLocation } from "wouter";
 import { LanguagePreferenceControl } from "@/components/SettingsPopup";
+import { getWithdrawalCurrencyAmounts } from "@shared/withdrawalCurrency";
 
 interface MenuPopupProps {
   onClose: () => void;
@@ -286,12 +287,11 @@ export default function MenuPopup({ onClose, initialView = "main", fullScreen = 
                     {withdrawals.length === 0 ? <div style={{ padding: 26, textAlign: "center", color: "rgba(255,255,255,.3)", fontSize: 12 }}>No transactions yet</div> : visibleWithdrawals.map((w: any) => {
                       const status = String(w.status || "pending").toLowerCase();
                       const color = status === "approved" || status === "completed" || status === "paid" ? "#4ade80" : status === "rejected" ? "#f87171" : "#fbbf24";
-                      const details = w.details || {};
-                      const axnAmount = Number(details.axnAmount ?? w.goldAmount ?? details.goldAmount ?? w.amount ?? 0);
+                      const { transactionAmount, currency } = getWithdrawalCurrencyAmounts(w);
                       const date = w.createdAt ? new Date(w.createdAt).toLocaleString("en-GB", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" }) : "—";
                       return <div key={w.id} style={{ padding: "13px 16px", borderBottom: "1px solid rgba(255,255,255,.05)" }}>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-                          <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}><img src="/assets/axionet-icon.webp" alt="AXN" style={{ width: 22, height: 22, objectFit: "contain" }} /><span style={{ color: "#fff", fontSize: 13, fontWeight: 800 }}>{axnAmount.toLocaleString()} AXN</span></div>
+                          <div style={{ display: "flex", alignItems: "center", gap: 7, minWidth: 0 }}><img src="/assets/axionet-icon.webp" alt={currency} style={{ width: 22, height: 22, objectFit: "contain" }} /><span style={{ color: "#fff", fontSize: 13, fontWeight: 800 }}>{transactionAmount.toLocaleString(undefined, { maximumFractionDigits: 8 })} {currency}</span></div>
                         </div>
                         <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", marginTop: 7, color: "rgba(255,255,255,.35)", fontSize: 10 }}><span>{date}</span><span style={{ fontSize: 9, fontWeight: 800, padding: "3px 9px", borderRadius: 50, background: `${color}18`, border: `1px solid ${color}40`, color, textTransform: "uppercase", letterSpacing: ".04em" }}>{w.status || "pending"}</span></div>
                       </div>;

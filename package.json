@@ -9,6 +9,7 @@
     "start": "NODE_ENV=production node dist/index.js",
     "check": "tsc",
     "test:miner": "tsx scripts/test-miner-logic.ts",
+    "test:withdrawals": "tsx scripts/test-withdrawal-currency.ts",
     "db:push": "drizzle-kit push",
     "migrate": "drizzle-kit migrate",
     "fix-referrals": "node fix-referral-data-production.js",
